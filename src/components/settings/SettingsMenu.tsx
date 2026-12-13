@@ -1,5 +1,7 @@
 /** Header settings: where you observe from (LocationDialog) and night vision. On phones it sits top-right. */
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { routes } from '@/lib/routes';
 import { useSettings } from '@/store/settings';
 import { LocationDialog } from '@/modes/explore/LocationDialog';
 import { formatLatLon } from '@/modes/explore/cities';
@@ -50,6 +52,7 @@ export function SettingsMenu() {
               <div className="st-sub dim">Turns the screen red so your eyes stay dark-adapted outdoors.</div>
             </div>
           </div>
+          <Link className="btn" to={routes.settings()} onClick={()=>setOpen(false)}>All settings</Link>
         </div>
       )}
       {locOpen && <LocationDialog observer={observer} onSave={setObserver} onClose={() => setLocOpen(false)} />}

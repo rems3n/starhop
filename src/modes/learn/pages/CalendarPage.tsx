@@ -22,6 +22,12 @@ export default function CalendarPage() {
   const course = useCourse(env?.catalog ?? null);
   const rows = useMemo(() => (env && course ? buildCalendarRows(env.catalog.constellations, course, (c) => constellationPoints(c, env.catalog)) : []), [env, course]);
   const now = env ? zonedParts(env.now, env.observer.tz) : null;
+  const [month, setMonth] = useState(0);
+  useEffect(()=>{
+    const wrap=document.querySelector<HTMLElement>('.ln-cal-wrap');
+    const current=wrap?.querySelector<HTMLElement>('thead .is-now');
+    if(wrap&&current) wrap.scrollLeft=current.offsetLeft - (wrap.querySelector('th')?.offsetWidth??0) - 5;
+  },[course,now?.month,month]);
   const key = env && now ? cacheKey(env.observer, now.year) : '';
 
   useEffect(() => {
@@ -94,7 +100,13 @@ export default function CalendarPage() {
           )}
         </div>
       </header>
-      <div className="ln-cal-wrap">
+      <label className="month-pick">View <select className="select" value={month} onChange={e=>setMonth(+e.target.value)}>
+        <option value="0">All months</option>{MONTH_NAMES.map((m,i)=><option key={m} value={i+1}>{m}</option>)}</select>
+        {!month && <span className="dim">Scroll across for other months</span>}</label>
+      {month>0 ? groups.map(g=><section key={g.id} className="month-list"><h3>{g.title}</h3>{g.rows.map(r=>{
+        const cls=classes.get(r.key)?.[month-1];
+        return <Link key={r.key} to={r.href}>{r.name}<span className="dim">{cls?CLASS_SHORT[cls]:'…'}</span></Link>
+      })}</section>):<div className="ln-cal-wrap">
         <table className="ln-cal">
           <thead>
             <tr>
@@ -135,7 +147,7 @@ export default function CalendarPage() {
             </tbody>
           ))}
         </table>
-      </div>
+      </div>}
       <p className="dim ln-small ln-cal-foot">
         “Evening” means best before the middle of the night, “morning” after it, “all night” up for at least four fifths of the dark hours. A constellation counts as up when most of its main stars are at least 10° above the horizon in a dark sky.
       </p>

@@ -467,7 +467,7 @@ export function createSkyEngine(container: HTMLElement, catalog: Catalog, option
     fillFrame();
     const deepMore = deepFrame(now);
     const t1 = performance.now();
-    renderer.draw(frameP);
+    renderer.draw(frameP, neu);
     const t2 = performance.now();
     overlay.draw(scene);
     glMs = t2 - t1;
@@ -941,7 +941,10 @@ export function createSkyEngine(container: HTMLElement, catalog: Catalog, option
 
   // ───────────── context loss, resize, fonts
   const onLost = (e: Event) => { e.preventDefault(); renderer.lost = true; };
-  const onRestored = () => { renderer.initGL(); invalidate(); };
+  const onRestored = () => {
+    try { renderer.initGL(); invalidate(); }
+    catch { container.dispatchEvent(new Event('skyfailed')); }
+  };
   glCanvas.addEventListener('webglcontextlost', onLost);
   glCanvas.addEventListener('webglcontextrestored', onRestored);
   const ro = new ResizeObserver(() => resize());

@@ -1,3 +1,4 @@
+import { routesTo } from '@/observing/plan';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { asterisms, blurbRefs } from '@/content';
@@ -48,7 +49,7 @@ export default function LibraryHome() {
       <ListHead title="Library" lede={`Reference lists you can search, filter and sort, with a page for everything in them. ${writeups} objects have their own write-up.`} />
       <label className="lb-bigsearch">
         <span className="sr-only">Search the whole library</span>
-        <input className="input" type="search" placeholder="Search everything: a star, a myth, a character, a star-hop…" value={q} onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} autoComplete="off" />
+        <input className="input" type="search" placeholder="Search stars, stories, M31…" value={q} onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })} autoComplete="off" />
       </label>
       {results ? (
         <div className="lb-results" role="region" aria-label="Search results">
@@ -56,6 +57,8 @@ export default function LibraryHome() {
           {results.sky.length > 0 && (
             <section>
               <h2 className="lb-h2">In the sky</h2>
+              <div className="field-row"><Link className="btn btn--primary" to={routes.sky(results.sky[0].ref)}>Show {results.sky[0].name} in Sky</Link>
+              {routesTo(env.catalog,results.sky[0].ref).slice(0,1).map(h=><Link className="btn" key={h.id} to={routes.starhop(h.id)}>Learn the hop</Link>)}</div>
               <ul className="lb-hits">
                 {results.sky.map((t) => (
                   <li key={t.ref}>

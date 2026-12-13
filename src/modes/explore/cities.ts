@@ -8,6 +8,11 @@ const c = (name: string, country: string, lat: number, lon: number, tz: string):
 export const CITIES: City[] = [
   // North America
   c('Brooklyn, NY', 'United States', 40.6782, -73.9442, 'America/New_York'),
+  c('New York City', 'United States', 40.7128, -74.006, 'America/New_York'),
+  c('Manhattan, NY', 'United States', 40.7831, -73.9712, 'America/New_York'),
+  c('Queens, NY', 'United States', 40.7282, -73.7949, 'America/New_York'),
+  c('The Bronx, NY', 'United States', 40.8448, -73.8648, 'America/New_York'),
+  c('Staten Island, NY', 'United States', 40.5795, -74.1502, 'America/New_York'),
   c('Boston', 'United States', 42.3601, -71.0589, 'America/New_York'),
   c('Washington, DC', 'United States', 38.9072, -77.0369, 'America/New_York'),
   c('Miami', 'United States', 25.7617, -80.1918, 'America/New_York'),
@@ -121,7 +126,8 @@ export function fold(s: string): string {
 
 /** Cities whose name or country matches; name-prefix matches first. Empty query = the whole list. */
 export function searchCities(query: string, list: City[] = CITIES): City[] {
-  const q = fold(query);
+  const key = fold(query);
+  const q = /^(nyc|new york( city)?(,? ny)?)$/.test(key) ? 'new york city' : key;
   if (!q) return [...list].sort((a, b) => a.name.localeCompare(b.name)); // no home city first: an A–Z world list
   const scored: { city: City; score: number }[] = [];
   for (const city of list) {

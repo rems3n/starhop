@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { routes } from '@/lib/routes';
 import type { TargetRef } from '@/types';
 
@@ -15,8 +15,11 @@ const NAV: [string, string, boolean?][] = [
 ];
 
 export function LibraryNav() {
+  const navigate=useNavigate(),{pathname}=useLocation();
   return (
     <nav className="lb-nav" aria-label="Library collections">
+      <select className="select categories" aria-label="All categories" value={NAV.find(([to])=>to===pathname)?.[0]??''} onChange={e=>navigate(e.target.value)}>
+        <option value="" disabled>All categories</option>{NAV.map(([to,label])=><option key={to} value={to}>{label}</option>)}</select>
       {NAV.map(([to, label, end]) => (
         <NavLink key={to} to={to} end={!!end} className="lb-nav-link">
           {label}

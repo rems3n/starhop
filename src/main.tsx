@@ -9,6 +9,7 @@ import '@fontsource/saira-condensed/700.css';
 import './styles/tokens.css';
 import './styles/ui.css';
 import App from './App';
+import './styles/observing.css';
 import { initAccount } from './lib/account';
 
 void initAccount();

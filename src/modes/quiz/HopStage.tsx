@@ -52,6 +52,7 @@ export function HopStage({ q, data, result, answer, next }: ViewProps<HopQ> & { 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const promptRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
+  const [hint,setHint]=useState(-1);
   const [pick, setPick] = useState<{ ref: string | null; ra: number; dec: number } | null>(null);
   const path = useMemo(() => q.path.map((r) => catalog.resolve(r)!).filter(Boolean), [q, catalog]);
   const target = useMemo(() => catalog.resolve(q.target), [q, catalog]);
@@ -65,6 +66,7 @@ export function HopStage({ q, data, result, answer, next }: ViewProps<HopQ> & { 
   useEffect(() => {
     if (!c) return;
     setPick(null);
+    setHint(-1);
     c.setTimeRate(0);
     c.setSelection(null);
     c.setObserver(observer);
@@ -119,6 +121,15 @@ export function HopStage({ q, data, result, answer, next }: ViewProps<HopQ> & { 
     [frame, path],
   );
 
+  // Keep the destination in view when a hint wraps or the phone rotates.
+  useEffect(() => {
+    if (!c || !stage || !promptRef.current) return;
+    const resize = new ResizeObserver(() => frameHop(c));
+    resize.observe(stage);
+    resize.observe(promptRef.current);
+    return () => resize.disconnect();
+  }, [c, stage, frameHop]);
+
   // ── the learner's click
   const onClick = useCallback(
     (p: { x: number; y: number }) => {
@@ -138,9 +149,9 @@ export function HopStage({ q, data, result, answer, next }: ViewProps<HopQ> & { 
       const r = judgeHopClick(p, { id: target.ref, x: tp.x, y: tp.y, ra: target.ra, dec: target.dec }, cands, tol);
       const pickedName = r.picked ? catalog.resolve(r.picked.id)?.name : null;
       setPick(r.picked ? { ref: r.picked.id, ra: r.picked.ra, dec: r.picked.dec } : at ? { ref: null, ...at } : null);
-      answer({ correct: r.correct, given: r.correct ? undefined : pickedName ?? 'empty sky' });
+      answer({ correct: r.correct, assisted:hint>=0, message:!r.correct&&at?Math.round(angularSeparation(at,target))+'° away. Try '+(tp.y<p.y?'higher':'lower')+' and to the '+(tp.x>p.x?'right':'left')+'.':undefined, given: r.correct ? undefined : pickedName ?? 'empty sky' });
     },
-    [c, target, result, catalog, diff.limitingMag, answer],
+    [c, target, result, catalog, diff.limitingMag, answer,hint],
   );
   useSkyClick(stage, !!c && !result, onClick);
 
@@ -160,8 +171,7 @@ export function HopStage({ q, data, result, answer, next }: ViewProps<HopQ> & { 
       else if (!pick.ref) hl.push({ type: 'circle', center: `radec:${pick.ra.toFixed(3)},${pick.dec.toFixed(3)}`, radiusDeg: 0.6, color: bad });
     }
     c.setHighlights(hl);
-    // the feedback makes the panel taller: keep the whole hop in the open sky
-    requestAnimationFrame(() => frameHop(c));
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c, result]);
 
@@ -174,22 +184,19 @@ export function HopStage({ q, data, result, answer, next }: ViewProps<HopQ> & { 
     <div ref={(el) => { stageRef.current = el; setStage(el); }} className="qz-stage qz-hop" data-kind="hop">
       <SkyEmbed options={initial.current} onReady={onReady} className="qz-sky" controls="limited" allowedLayers={allowed} />
       <div ref={promptRef} className="qz-prompt panel" data-testid="prompt">
-        <p className="qz-prompt-main">{result ? q.title : 'Follow the hop'}</p>
-        <ol className="qz-hop-steps">
-          {q.steps.map((s, i) => (
-            <li key={i}>{s}</li>
-          ))}
-        </ol>
-        {!result && <p className="qz-prompt-sub dim">The start is ringed. Click or tap the star where the hop ends. Drag to look around.</p>}
+        <p className="qz-prompt-main">{result ? q.title : 'Find '+q.targetName}</p>
+        {!result&&hint>=0&&<div className="hop-hint" aria-live="polite">{hint+1}/{q.steps.length} · {q.steps[hint]}</div>}
+        {!result && <p className="qz-prompt-sub dim">Start at the rings. Tap the destination.</p>}
         {result && (
           <Feedback result={result}>
             {result.correct ? '' : result.given ? `You picked ${result.given === 'empty sky' ? 'empty sky' : result.given}. ` : ''}
-            The hop ends at {q.targetName}. {q.explanation} <Link to={routes.starhop(q.hopId)}>Read the hop</Link>
+            {result.message} The hop ends at {q.targetName}. {q.explanation} <Link to={routes.starhop(q.hopId)}>Read the hop</Link>
           </Feedback>
         )}
       </div>
       <div ref={actionsRef} className="qz-actions" data-testid="actions">
         <div className="qz-find-bar panel">
+          {!result&&<Button size="sm" onClick={()=>setHint((hint+1)%q.steps.length)}>{hint<0?'Hint':'Next hint'}</Button>}
           {!result && (
             <Button size="sm" onClick={() => answer({ correct: false, skipped: true })} data-testid="show-me">
               Show me

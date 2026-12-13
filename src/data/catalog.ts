@@ -316,7 +316,8 @@ export function buildCatalog(raw: RawCatalog): Catalog {
   }
 
   function search(query: string, limit = 12): ResolvedTarget[] {
-    const q = norm(query);
+    const key = norm(query).replace(/^(messier|m|ngc|ic)[ -]*(?=\d)/, (_, p: string) => p === 'messier' ? 'm' : p);
+    const q = new Map([['north star','polaris'],['the north star','polaris'],['pole star','polaris'],['seven sisters','pleiades'],['plough','big dipper'],['the plough','big dipper'],['southern cross','crux']]).get(key) ?? key;
     if (!q) return [];
     const out: { t: ResolvedTarget; score: number }[] = [];
     const push = (t: ResolvedTarget, label: string, bonus: number) => {

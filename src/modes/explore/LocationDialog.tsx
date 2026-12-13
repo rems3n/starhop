@@ -44,13 +44,13 @@ export function LocationDialog({ observer, onSave, onClose, firstRun }: { observ
 
   const useMine = () => {
     if (!('geolocation' in navigator)) {
-      setGeo({ state: 'error', message: 'This browser cannot share a location. Pick a city or type coordinates instead.' });
+      setGeo({ state: 'error', message: 'This browser cannot share a location. Choose a nearby city · approximate or type coordinates instead.' });
       return;
     }
     setGeo({ state: 'asking' });
     navigator.geolocation.getCurrentPosition(
       (pos) => save({ name: 'My location', lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4), tz: browserTz(), elevationM: pos.coords.altitude != null ? Math.round(pos.coords.altitude) : undefined }),
-      (err) => setGeo({ state: 'error', message: err.code === err.PERMISSION_DENIED ? 'Location permission was not given. Pick a city or type coordinates instead.' : 'Could not get your location. Pick a city or type coordinates instead.' }),
+      (err) => setGeo({ state: 'error', message: err.code === err.PERMISSION_DENIED ? 'Location permission was not given. Choose a nearby city · approximate or type coordinates instead.' : 'Could not get your location. Choose a nearby city · approximate or type coordinates instead.' }),
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 },
     );
   };
@@ -76,7 +76,7 @@ export function LocationDialog({ observer, onSave, onClose, firstRun }: { observ
         </div>
 
         <section>
-          <h5 className="ex-h5">Pick a city</h5>
+          <h5 className="ex-h5">Choose a nearby city · approximate</h5>
           <input className="input" type="search" placeholder={`Search ${CITIES.length} cities`} aria-label="Search cities" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
           <ul className="ex-loc-list" aria-label="Cities">
             {matches.map((city) => {
@@ -91,12 +91,13 @@ export function LocationDialog({ observer, onSave, onClose, firstRun }: { observ
                 </li>
               );
             })}
-            {matches.length === 0 && <li className="ex-loc-none dim">No city in the list matches. Type the coordinates below instead.</li>}
+            {matches.length === 0 && <li className="ex-loc-none dim">Try a nearby city, use your location or enter coordinates under Advanced.</li>}
           </ul>
         </section>
 
+        <details><summary>Advanced · enter coordinates</summary>
         <form onSubmit={submitManual} noValidate>
-          <h5 className="ex-h5">Or type it in</h5>
+
           <div className="ex-loc-grid">
             <label className="field">Latitude (north is positive)
               <input className="input" inputMode="decimal" value={manual.lat} onChange={(e) => setManual({ ...manual, lat: e.target.value })} />
@@ -117,7 +118,7 @@ export function LocationDialog({ observer, onSave, onClose, firstRun }: { observ
             <Button type="submit">Use these coordinates</Button>
             <Button variant="quiet" onClick={() => setManual({ ...manual, tz: browserTz() })}>Use this device's time zone</Button>
           </div>
-        </form>
+        </form></details>
       </div>
     </Modal>
   );

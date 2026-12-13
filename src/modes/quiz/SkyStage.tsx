@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { getBody, scoreConstellationLasso, type LassoResult } from '@/astro';
 import { formatTime } from '@/lib/time';
 import { quizAllowedLayers, SkyEmbed } from '@/components/sky-embed';
+import { Link } from 'react-router-dom';
+import { routes } from '@/lib/routes';
 import { useSettings } from '@/store/settings';
 import type { Highlight, SkyController } from '@/types';
 import { Button } from '@/ui';
@@ -191,13 +193,14 @@ export function SkyStage({ q, data, result, answer, next }: ViewProps<SkyQ> & { 
             <p className="qz-prompt-main">
               Find <strong>{con.name}</strong> <span className="dim">{con.english}</span>
             </p>
+            {!result&&<Link className="quiz-alt" to={routes.quiz('name',{con:con.id})}>Switch to recognition</Link>}
             {!result && <p className="qz-prompt-sub dim">{hint ?? (tool === 'move' ? 'Drag to look around, scroll or pinch to zoom. Switch back to Draw to answer.' : `Draw one loop around it.${when ? ` ${when}.` : ''}`)}</p>}
           </>
         )}
         {q.kind === 'name' && (
           <>
             <p className="qz-prompt-main">Which constellation is highlighted?</p>
-            {!result && <p className="qz-prompt-sub dim">{diff.lines ? 'Its figure is drawn in amber.' : 'Its region is outlined in amber.'} Drag to look around.</p>}
+            {!result && <p className="qz-prompt-sub dim">{diff.lines ? 'Its figure is highlighted.' : 'Its region is outlined.'} Drag to look around.</p>}
           </>
         )}
         {q.kind === 'skyobj' && (

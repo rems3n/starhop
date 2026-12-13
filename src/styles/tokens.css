@@ -86,16 +86,6 @@ button { font: inherit; color: inherit; }
 .prose { font-family: var(--font-read); font-size: 1.0625rem; line-height: 1.7; max-width: 66ch; color: #d5dbe0; }
 .prose p { margin-bottom: 1.05em; }
 
-/* Red night-vision mode: multiply everything by pure red so no green/blue light reaches the eye. */
-html[data-red='true'] #root::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: #ff0000;
-  mix-blend-mode: multiply;
-  pointer-events: none;
-  z-index: 10000;
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

@@ -21,8 +21,8 @@ export function FirstRunLocation() {
       }}
       firstRun={{
         title: 'Welcome to Starhop. Where are you observing from?',
-        intro: 'The sky you can see depends on where you are: your latitude decides which stars rise, and your time zone sets the clock. Pick a place so the sky map, Tonight and the course are worked out for you. You can change it any time from the location button at the top.',
-        keepLabel: `Keep ${observer.name}`,
+        intro: 'Choose your observing location for local directions and times. You can explore with the example city, too.',
+        keepLabel: `Try ${observer.name}`,
         onKeep: () => setObserver(observer),
       }}
     />

@@ -5,6 +5,7 @@
  * Pass order: sky background (+ Milky Way) → constellation illustrations (optional, lazy) → grids → ecliptic → boundaries → constellation lines → stars
  *             → Sun/Moon/planets → ground + horizon line.
  */
+import { drawBasic } from './basic';
 import type { Catalog } from '@/data/catalog';
 import type { FaintStars, LayerState, MilkyWay } from '@/types';
 import { ART_ATLAS, ART_STRIDE, artAlpha, buildArtInstances, packArt, type ArtEntry } from './art';
@@ -240,6 +241,7 @@ export class Renderer {
 
   private onAsync: () => void;
 
+  private basic: CanvasRenderingContext2D | null = null;
   constructor(private canvas: HTMLCanvasElement, catalog: Catalog, private tokens: SkyTokens, opts?: { checkErrors?: boolean; onAsync?: () => void }) {
     this.checkErrors = !!opts?.checkErrors;
     this.onAsync = opts?.onAsync ?? (() => undefined);
@@ -329,7 +331,13 @@ export class Renderer {
   /** (Re)create every GL object. Called at start and after a restored context. */
   initGL(): void {
     const gl = this.canvas.getContext('webgl2', { antialias: true, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
-    if (!gl) throw new Error('WebGL2 is not available');
+    if (!gl) {
+      this.basic = this.canvas.getContext('2d');
+      if (!this.basic) throw new Error('No drawing context');
+      this.canvas.dataset.renderer = 'basic';
+      this.canvas.parentElement?.setAttribute('data-basic', 'true');
+      return;
+    }
     this.gl = gl;
     this.lost = false;
     this.pSky = this.program(FULLSCREEN_VS, SKY_FS, ['u_inv', 'u_viewToHor', 'u_viewToEq', 'u_sun', 'u_sunAlt', 'u_atmo', 'u_lp', 'u_mw', 'u_night', 'u_mwTex']);
@@ -542,7 +550,12 @@ export class Renderer {
     this.vertices += ls.count * 4;
   }
 
-  draw(f: FrameParams): void {
+  draw(f: FrameParams, up: Mat3): void {
+    if (this.basic) {
+      drawBasic(this.basic, f, [this.stars.data, ...(this.faint ? [this.faint.data] : []), ...f.deep.filter(t=>t.visible).map(t=>t.data)],
+        [this.conLines.data, this.grid.data, this.ecliptic.data, this.boundaries.data], up);
+      return;
+    }
     const gl = this.gl;
     if (!gl || this.lost) return;
     this.drawCalls = 0;

@@ -35,7 +35,7 @@ export default function Home() {
   const observer = useSettings((s) => s.observer);
   const course = useCourse(catalog);
   const progress = useCourseProgress();
-  const wide = useWide();
+
   const overview = useMemo(() => (course && catalog ? courseOverview(course, progress, (id) => catalog.conById.get(id)?.name ?? id) : null), [course, catalog, progress]);
   if (!overview) return <Loading label="Loading the course…" />;
   const cur = overview.current;
@@ -46,8 +46,8 @@ export default function Home() {
         <div>
           <h1>Learn the night sky</h1>
           <p className="ln-lede">
-            A course in eight modules: how to look, how the sky moves, how to find your way, then every constellation you can see from{' '}
-            <strong>{observer.name}</strong>, and what is out there. Each module ends with a short quiz.
+            Eight modules to help you recognize the sky from{' '}
+            <strong>{observer.name}</strong>. Each module ends with a short quiz.
           </p>
         </div>
         {cur ? (
@@ -58,7 +58,7 @@ export default function Home() {
             <strong>
               {cur.progress.next.label}: {cur.progress.next.title}
             </strong>
-            <span className="btn btn--primary">{anyStarted ? 'Continue' : 'Start the course'}</span>
+            <span className="btn btn--primary">{anyStarted ? 'Continue' : 'Start · 5 min'}</span>
           </Link>
         ) : (
           <div className="ln-continue">
@@ -89,7 +89,7 @@ export default function Home() {
                   {m.optional && <Chip>Optional</Chip>}
                 </div>
                 <p className="ln-unit-blurb">{m.purpose}</p>
-                <details className="ln-mod-obj" open={wide}>
+                <details className="ln-mod-obj">
                   <summary>What you will be able to do</summary>
                   <ul>
                     {m.objectives.map((o) => (
@@ -113,12 +113,7 @@ export default function Home() {
                   <span>Quiz: {pr.score == null ? 'not taken' : `${Math.round(pr.score * 100)}%`}</span>
                 </div>
                 <div className="row row--wrap">
-                  <Link to={pr.next.href} className={`btn btn--sm${isCur ? ' btn--primary' : ''}`}>
-                    {pr.done ? 'Review' : pr.started ? 'Continue' : 'Start'}
-                  </Link>
-                  <Link to={routes.module(m.id)} className="btn btn--sm btn--quiet">
-                    Open the module
-                  </Link>
+                  <Link to={routes.module(m.id)} className="btn btn--sm btn--quiet">View module →</Link>
                 </div>
               </div>
             </li>

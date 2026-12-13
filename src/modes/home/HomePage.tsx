@@ -21,7 +21,8 @@ function Cta() {
   if (account.status === 'signed-in') return <div className="hm-cta"><Link className="btn btn--primary hm-btn" to={routes.sky()}>Open the app</Link></div>;
   return (
     <div className="hm-cta">
-      <Link className="btn btn--primary hm-btn" to={routes.sky()}>Enter the app</Link>
+      <Link className="btn btn--primary hm-btn" to={routes.tonight()}>Find your first star</Link>
+      <Link className="btn hm-btn" to={routes.sky()}>Explore the map</Link>
       {account.enabled && (
         <>
           <Link className="btn hm-btn" to={routes.signin(undefined, 'signup')}>Sign up</Link>
@@ -33,6 +34,7 @@ function Cta() {
 }
 
 export default function HomePage() {
+  const located = useSettings(s=>s.locationChosen);
   const observer = useSettings((s) => s.observer);
   const [ctl, setCtl] = useState<SkyController | null>(null);
   const [figures, setFigures] = useState(true);
@@ -89,16 +91,16 @@ export default function HomePage() {
       <header className="hm-hero" ref={heroRef}>
         <div className={`hm-sky${coarse ? ' is-static' : ''}`}>
           <SkyView
-            options={{ observer, time: new Date(), timeRate: reduce ? 0 : 60, layers: HERO_LAYERS, limitingMag: 6.3, view: { mount: 'altaz', lon: 180, lat: 34, fov: 92, roll: 0 }, inputMode: coarse ? 'none' : 'navigate', showSelection: false }}
+            options={{ observer, time: new Date(), timeRate: 1, layers: HERO_LAYERS, limitingMag: 6.3, view: { mount: 'altaz', lon: 180, lat: 34, fov: 92, roll: 0 }, inputMode: coarse ? 'none' : 'navigate', showSelection: false }}
             onReady={setCtl}
           />
         </div>
         <div className="hm-hud" role="group" aria-label="Live sky controls">
-          <div className="hm-hud-row"><span>Live sky</span><b>{observer.name}</b></div>
+          <div className="hm-hud-row"><span>{located?"Live sky":"Example sky"}</span><b>{observer.name}</b></div>
           <div className="hm-hud-row"><span>Local time</span><b>{readout.time}</b></div>
           <div className="hm-hud-row"><span>Looking</span><b>{readout.dir}</b></div>
           <div className="hm-seg">
-            <button type="button" aria-pressed={figures} onClick={() => setFigures(!figures)}>Figures</button>
+            <button type="button" className="figure-toggle" aria-pressed={figures} onClick={() => setFigures(!figures)}>Figures</button>
             <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}>Lines</button>
             <button type="button" aria-pressed={spin} onClick={() => setSpin(!spin)}>Turn</button>
           </div>
@@ -107,8 +109,8 @@ export default function HomePage() {
         <div className="hm-copy">
           <div className="hm-wrap">
             <h1>Starhop</h1>
-            <p className="hm-sub">Know your <span>sky.</span></p>
-            <p className="hm-lede">A live planetarium and a course that teaches you to read it.</p>
+            <p className="hm-sub">Learn the night sky</p>
+            <p className="hm-lede">See what’s visible tonight, follow a star-hop and practice finding it on your own.</p>
             <Cta />
           </div>
         </div>
@@ -116,7 +118,7 @@ export default function HomePage() {
 
       <Story cta={<Cta />} />
 
-      <footer className="hm-foot"><div className="hm-wrap"><span>Starhop</span><span>Open data and images. No ads or trackers.</span><Link to={routes.sky()}>Enter the app</Link></div></footer>
+      <footer className="hm-foot"><div className="hm-wrap"><span>Starhop</span><span>Open data and images. No ads or trackers.</span><Link to={routes.tonight()}>Explore tonight</Link></div></footer>
     </div>
   );
 }

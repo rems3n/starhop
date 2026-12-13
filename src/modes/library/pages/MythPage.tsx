@@ -186,6 +186,9 @@ export default function MythPage() {
             >
               Quiz me on this myth
             </Link>
+            <Link className="btn" state={{returnPath:routes.myth(story.id)}} to={routes.quiz("name",{con:con.id})}>
+              Recognize {con.name}
+            </Link>
             <Link className="btn" to={routes.constellation(con.id)}>
               About {con.name}
             </Link>

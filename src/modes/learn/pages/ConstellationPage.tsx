@@ -149,7 +149,9 @@ export default function ConstellationPage() {
         <h1>
           {con.name} <span className="ln-h1-sub">{con.english}</span>
         </h1>
-        <div className="ln-chips">
+        <div className="field-row"><Link className="btn btn--primary" to={routes.sky('con:'+con.id)}>Find in Sky</Link>
+        <Link className="btn" to={routes.quiz('name',{con:con.id})}>Recognize it</Link></div>
+        <details className="con-facts"><summary>Constellation details</summary><div className="ln-chips">
           <Chip>Abbreviation {con.id}</Chip>
           <Chip>Genitive: {con.genitive}</Chip>
           <Chip>
@@ -158,7 +160,7 @@ export default function ConstellationPage() {
           {home?.m.kind === 'anchors' && <Chip tone="amber">Anchor constellation for your location</Chip>}
           {con.zodiac && <Chip>Zodiac</Chip>}
           {content && <Chip>{content.kind === 'ancient' ? 'Ancient' : 'Modern'} constellation</Chip>}
-        </div>
+        </div></details>
       </header>
       <Split sky={sky}>
         {content === undefined && <p className="dim">Loading the write-up…</p>}

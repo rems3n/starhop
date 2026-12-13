@@ -1,4 +1,5 @@
 /** Settings: display, account, and the learner's data (download, reset, delete). */
+import { LocationDialog } from '../explore/LocationDialog';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { changePassword, deleteAccount, exportData, resetProgress, signOut, useAccount, PASSWORD_MIN, PROVIDER_LABEL } from '@/lib/account';
@@ -100,6 +101,8 @@ function PasswordForm() {
 }
 
 export default function SettingsPage() {
+  const [locating,locate]=useState(false);
+  const observer=useSettings(s=>s.observer);
   const { status, user } = useAccount();
   const redMode = useSettings((s) => s.redMode);
   const setRedMode = useSettings((s) => s.setRedMode);
@@ -110,11 +113,13 @@ export default function SettingsPage() {
     <div className="page pf-page">
       <h1 className="pf-title">Settings</h1>
       <p className="dim pf-lead">
-        Your location and the defaults for the sky map and practice are on your <Link to={routes.profile()}>profile</Link>.
+        <Link to={routes.profile()}>Profile and sky defaults</Link> · <Link to={routes.practice()}>Practice difficulty</Link> · <Link to={routes.progress()}>Observing log</Link>
       </p>
 
       <section className="card pf-card" aria-labelledby="st-display">
-        <h2 id="st-display" className="pf-h">Display</h2>
+        <h2 id="st-display" className="pf-h">Location and display</h2>
+        <button className="btn" onClick={()=>locate(true)}>Change location · {observer.name}</button>
+        {locating && <LocationDialog observer={observer} onSave={useSettings.getState().setObserver} onClose={()=>locate(false)} />}
         <Switch checked={redMode} onChange={setRedMode} label="Night vision" />
         <p className="dim pf-help">Turns the screen red so your eyes stay dark-adapted outdoors.</p>
       </section>

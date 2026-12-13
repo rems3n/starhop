@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MapAlternative } from '@/observing/MapAlternative';
+import { Target } from '@/observing/Target';
 import { useSearchParams } from 'react-router-dom';
 import { altAzOf, currentNightDate, getBody, visibilityOn } from '@/astro';
 import { ObjectInfo } from '@/components/object';
@@ -85,6 +87,8 @@ export default function ExplorePage() {
   const [fps, setFps] = useState(0);
   const [popover, setPopover] = useState<Popover>(null);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [field, setField] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setModeState] = useState<SkyMode>('live');
   const modeRef = useRef<SkyMode>('live');
@@ -106,6 +110,7 @@ export default function ExplorePage() {
   }).current;
 
   const onReady = useCallback((c: SkyController) => {
+    handledParam.current=null;
     ctlRef.current = c;
     setCtl(c);
     (window as unknown as { __explore?: SkyController }).__explore = c;
@@ -142,7 +147,7 @@ export default function ExplorePage() {
     // Trailing update so the panel ends on the exact time after a jump or when the clock is paused.
     const tick = window.setInterval(() => {
       const t = ctl.getTime().getTime();
-      if (Math.abs(t - lastSim) >= 30000) {
+      if (Math.floor(t / 60000) !== Math.floor(lastSim / 60000)) {
         lastSim = t;
         lastReal = performance.now();
         setDate(new Date(t));
@@ -180,9 +185,10 @@ export default function ExplorePage() {
   }, [ctl, showFps]);
 
   const writeParam = useCallback((ref: string | null) => {
-    handledParam.current = ref;
+
     setParams((prev) => {
       const next = new URLSearchParams(prev);
+      handledParam.current=ref?JSON.stringify([ref,next.get('t')]):null;
       if (ref) next.set('target', ref);
       else next.delete('target');
       return next;
@@ -193,6 +199,8 @@ export default function ExplorePage() {
     const c = ctlRef.current;
     if (!c || !catalog) return;
     if (!ref) {
+      setField(false);
+      setSheetOpen(false);
       setSelected(null);
       c.setSelection(null);
       c.setHighlights([]);
@@ -214,6 +222,8 @@ export default function ExplorePage() {
       void c.flyTo(t.ref);
       return;
     }
+    setField(false);
+    setTools(false);
     setSelected(t.ref);
     setSheetOpen(false);
     c.setSelection(t.ref);
@@ -277,16 +287,6 @@ export default function ExplorePage() {
     return { mode: 'live' };
   }, [catalog, select, setMode]);
 
-  const backToNow = () => {
-    const c = ctlRef.current;
-    if (!c) return;
-    autoTime.current = null;
-    c.setTime(new Date());
-    c.setTimeRate(1);
-    setNotice(null);
-    resetRef.current();
-  };
-
   // Clicks in the sky
   useEffect(() => {
     if (!ctl) return;
@@ -295,12 +295,24 @@ export default function ExplorePage() {
 
   // ?target=… on load and whenever another screen links here
   useEffect(() => {
-    if (!ctl || !catalog || !targetParam || targetParam === handledParam.current) return;
-    handledParam.current = targetParam;
-    if (timeParam) select(targetParam, { fly: true });
+    if(!targetParam){handledParam.current=null;return;}
+    const key=JSON.stringify([targetParam,timeParam]);
+    if (!ctl || !catalog || key === handledParam.current) return;
+    handledParam.current = key;
+    if (timeParam && !isNaN(Date.parse(timeParam))) {ctl.setTimeRate(0);ctl.setTime(new Date(timeParam));select(targetParam, { fly: true });}
     else present(targetParam);
   }, [ctl, catalog, targetParam, select, present, timeParam]);
 
+  // Re-evaluate shared targets after choosing a new place, including a change of hemisphere.
+  const lastPlace = useRef(observer);
+  useEffect(()=>{
+    if(lastPlace.current===observer) return;
+    lastPlace.current=observer;
+    if(!ctl||!selected)return;
+    if(modeRef.current==='atlas')setMode('live',{keepView:true});
+    if(timeParam)select(selected,{fly:true});
+    else {ctl.setTime(new Date());present(selected);}
+  },[observer,ctl,selected,setMode,select,present,timeParam]);
   // Page-level keys
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -316,12 +328,15 @@ export default function ExplorePage() {
         timeBar.current?.togglePlay();
       } else if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.obj-lightbox')) {
         if (popover) setPopover(null);
+        else if (tools) setTools(false);
+        else if (field) setField(false);
+        else if (sheetOpen) setSheetOpen(false);
         else if (selected && !isTyping(e.target)) select(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [popover, selected, select, locationOpen]);
+  }, [popover, selected, select, locationOpen, tools, field, sheetOpen]);
 
   const face = (az: number) => {
     const c = ctlRef.current;
@@ -364,12 +379,30 @@ export default function ExplorePage() {
   const toggle = (p: Exclude<Popover, null>) => setPopover((cur) => (cur === p ? null : p));
 
   const b = BORTLE[bortle - 1];
+  const focus = selected && catalog?.resolve(selected,{date,observer});
+  const preview = Math.abs(+date-Date.now())>60000;
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const box=root.current?.querySelector('.ex-info');
+    if(!box)return;
+    const size=new ResizeObserver(()=>{
+      if (box.clientHeight) root.current?.style.setProperty('--sheet', box.getBoundingClientRect().height+'px');
+    });
+    size.observe(box);
+    return ()=>size.disconnect();
+  },[selected,ctl]);
+  useEffect(()=>{
+    if(!field||!focus||mode==='atlas')setField(false);
+  },[field,focus,mode]);
+  const topClass=(tools?' options-open':'')+(field?' in-field':'')+(mode==='atlas'?' is-atlas':'');
+  const toggleTools=()=>{setTools(!tools);setPopover(null);};
   return (
-    <div className={`ex-root${selected ? ' has-info' : ''}${sheetOpen ? ' sheet-open' : ''}`}>
-      <SkyView options={options} onReady={onReady} className="ex-sky" />
+    <div ref={root} className={`ex-root${topClass}${selected ? ' has-info' : ''}${sheetOpen ? ' sheet-open' : ''}`}>
+      <SkyView options={options} onReady={onReady} className="ex-sky" fallback={<MapAlternative catalog={catalog} refId={targetParam} observer={observer} time={startTime??date}/>} />
 
       <div className="ex-top">
         <SearchBox ref={search} catalog={catalog} onChoose={(t) => present(t.ref)} />
+        <button className="btn sky-options" aria-label={tools?"Close sky options":"Sky options"} aria-expanded={tools} onClick={toggleTools}><Icon name={tools?'close':'layers'} size={19}/><span>{tools?'Done':'Sky options'}</span></button>
         <div className="ex-tools">
           <Button className="ex-tool panel" onClick={() => setLocationOpen(true)} title="Change where you are observing from" aria-label={`Location: ${observer.name}. Change`}>
             <Icon name="pin" size={16} />
@@ -383,6 +416,7 @@ export default function ExplorePage() {
             <Icon name="glow" size={16} />
             <span className="ex-tool-text">Bortle {b.n}<span className="ex-tool-sub"> · {b.label}</span></span>
           </Button>
+          {tools&&<Button onClick={()=>{setMode(mode==='atlas'?'live':'atlas');toggleTools()}}>{mode==='atlas'?'Local sky':'Atlas'}</Button>}
         </div>
         {popover && popover !== 'help' && (
           <section className="ex-popover panel" aria-label={popover === 'layers' ? 'Layers' : 'Light pollution'}>
@@ -428,30 +462,34 @@ export default function ExplorePage() {
             <Button variant="quiet" size="sm" icon aria-label="Centre in the sky" title="Centre in the sky" onClick={() => select(selected, { fly: true })}><Icon name="target" size={16} /></Button>
             <Button variant="quiet" size="sm" icon aria-label="Close" title="Close (Esc)" onClick={() => select(null)}><Icon name="close" size={16} /></Button>
           </div>
-          <div className="ex-info-body">
+          <div className="ex-info-body" key={selected}>
+            {focus && <Target target={focus} catalog={catalog} date={date} atlas={mode==='atlas'} field={field} toggle={()=>{setField(!field);setSheetOpen(false);setTools(false);setPopover(null)}} locate={()=>setLocationOpen(true)} />}
+            <div className="target-science">
             {mode === 'live' && <BestTimeHint targetRef={selected} date={date} ctl={ctl} onShow={() => select(selected, { fly: true })} />}
             <ObjectInfo targetRef={selected} observer={observer} date={date} variant="panel" onTarget={(ref) => select(ref, { fly: true })} />
+            </div>
           </div>
         </aside>
       )}
 
-      {notice && (
+      {notice && notice.action==='live' && !selected && (
+
         <div className="ex-notice panel" role="status">
           <span>{notice.text}</span>
-          <Button size="sm" variant="primary" onClick={notice.action === 'now' ? backToNow : () => setMode('live')}>{notice.action === 'now' ? 'Back to now' : 'Back to live sky'}</Button>
+          <Button size="sm" variant="primary" onClick={() => setMode('live')}>Local sky</Button>
           <Button size="sm" variant="quiet" icon aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="close" size={14} /></Button>
         </div>
       )}
 
       <div className="ex-bottom">
         <div className="ex-mode">
-          <Segmented<SkyMode> label="Sky map mode" value={mode} onChange={(m) => setMode(m)} options={[{ value: 'live', label: 'Live sky' }, { value: 'atlas', label: 'Atlas' }]} />
+          <Segmented<SkyMode> label="Sky map mode" value={mode} onChange={(m) => setMode(m)} options={[{ value: 'live', label: preview?'Local sky':'Live sky' }, { value: 'atlas', label: 'Atlas' }]} />
         </div>
         <p className="ex-readout" aria-live="off">
           {readout}
           {showFps && <span className="ex-fps"> · {fps.toFixed(0)} fps</span>}
         </p>
-        {mode === 'live' ? <TimeBar ctl={ctl} observer={observer} handle={timeBar} /> : <p className="ex-atlas-note panel">Atlas: the whole sky as a chart. No horizon and no time of day, so everything can be found.</p>}
+        {mode === 'live' ? <TimeBar ctl={ctl} observer={observer} handle={timeBar} onNow={()=>{autoTime.current=null;setNotice(null);setDate(new Date());setParams(prev=>{const p=new URLSearchParams(prev);p.delete('t');handledParam.current=JSON.stringify([p.get('target'),null]);return p;},{replace:true});}} /> : <p className="ex-atlas-note panel">Atlas · no horizon or time <button className="btn" onClick={()=>setMode('live')}>Local sky</button></p>}
       </div>
 
       {locationOpen && <LocationDialog observer={observer} onSave={setObserver} onClose={() => setLocationOpen(false)} />}

@@ -1,3 +1,4 @@
+import { Planner } from '@/observing/Planner';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tonight } from '@/astro';
@@ -49,7 +50,7 @@ export default function TonightPage() {
 
   const row = (it: TonightItem) => (
     <li key={it.ref}>
-      <button type="button" className={`ln-tn-row${sel?.ref === it.ref ? ' is-on' : ''}`} aria-pressed={sel?.ref === it.ref} onClick={() => setSel(sel?.ref === it.ref ? null : it)}>
+      <button type="button" className={`ln-tn-row${sel?.ref === it.ref ? ' is-on' : ''}`} aria-pressed={sel?.ref === it.ref} onClick={() => {setSel(sel?.ref === it.ref ? null : it); if (innerWidth<800) document.querySelector('.all-night')?.scrollIntoView({block:'start'});}}>
         <strong>{it.name}</strong>
         <span className="dim">{placePhrase(it, tz)}</span>
         <Chip>{CLASS_LABEL[it.visibility.cls]}</Chip>
@@ -74,6 +75,7 @@ export default function TonightPage() {
           <LocationLine />
         </div>
       </header>
+      <Planner env={env} date={date} night={t.night} />
       <Split
         sky={
           <SkyStage scene={scene} exploreTarget={sel?.ref}>

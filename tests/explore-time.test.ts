@@ -136,7 +136,7 @@ describe('city search', () => {
     expect(searchCities('tromso')[0].name).toBe('Tromsø');
     expect(searchCities('REYK')[0].name).toBe('Reykjavík');
     expect(searchCities('sao')[0].name).toBe('São Paulo');
-    expect(searchCities('york')[0]).toBeUndefined();
+    expect(searchCities('york')[0].name).toBe('New York City');
     expect(searchCities('ny')[0].name).toBe('Brooklyn, NY');
     expect(searchCities('san').slice(0, 4).map((c) => c.name).sort()).toEqual(['San Francisco', 'San Pedro de Atacama', 'Santiago'].sort());
     expect(searchCities('chile').map((c) => c.name).sort()).toEqual(['Punta Arenas', 'San Pedro de Atacama', 'Santiago']);

@@ -1,3 +1,4 @@
+import { useLocation as useQuizLocation } from 'react-router-dom';
 /** The quiz screens: hub and one page per quiz type. Each page builds a list of questions and hands it to <Session>. */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -113,9 +114,7 @@ export function Hub() {
             <strong data-testid="due-count">{due}</strong> {due === 1 ? 'item' : 'items'} due for review
             <div className="faint qz-small">{due ? 'Weakest first, each in its own format.' : upcoming ? `Next review ${untilWords(upcoming - now)}.` : 'Answer a few questions and they will start coming back here.'}</div>
           </div>
-          <Link className={`btn${due ? ' btn--primary' : ''}`} to={routes.review()}>
-            Review
-          </Link>
+          <Link className="btn btn--primary" to={due?routes.review():routes.quiz('name')}>{due?'Review':upcoming?'Try Name it':'Start a round'}</Link>
         </div>
       </header>
 
@@ -147,7 +146,7 @@ export function Hub() {
                 return (
                   <li key={m.id}>
                     <span className="qz-mod-num">{m.number}</span>
-                    <Link className="qz-mod-title" to={routes.moduleQuiz(m.id)}>{m.title}</Link>
+                    <Link className="qz-mod-title" state={{from:routes.practice()}} to={routes.moduleQuiz(m.id)}>{m.title}</Link>
                     {sc == null ? <span className="faint qz-small">not taken</span> : <span className={`qz-small ${sc >= UNIT_PASS_SCORE ? 'qz-good' : 'dim'}`}>{Math.round(sc * 100)}%{sc >= UNIT_PASS_SCORE ? ' · passed' : ''}</span>}
                   </li>
                 );
@@ -200,7 +199,7 @@ export function FindPage() {
   const diff = useSettings((s) => s.difficulty);
   if (!data || !run) return <Loading label="Setting up the sky…" />;
   if (!run.questions.length) return <NoPool title="Find it" data={data} spec={diff.pool} />;
-  return <Session key={run.id} data={data} title="Find it" questions={run.questions} onNewRound={start} />;
+  return <Session key={run.id} data={data} title="Find it" exitTo={con?routes.constellation(con):routes.practice()} questions={run.questions} onNewRound={start} />;
 }
 
 function NoPool({ title, data, spec }: { title: string; data: QuizData; spec: string }) {
@@ -230,7 +229,7 @@ export function NamePage() {
   useStartOnEnter(!run && !!data, start);
   if (!data || (con && !run)) return <Loading label="Setting up the sky…" />;
   if (run && !run.questions.length) return <NoPool title="Name it" data={data} spec={diff.pool} />;
-  if (run) return <Session key={run.id} data={data} title="Name it" questions={run.questions} onNewRound={start} />;
+  if (run) return <Session key={run.id} data={data} title="Name it" exitTo={con?routes.constellation(con):routes.practice()} questions={run.questions} onNewRound={start} />;
   return (
     <Page title="Name it" lead="A constellation is highlighted in the sky with every label switched off. Say which one it is.">
       <div className="qz-setup">
@@ -468,7 +467,7 @@ export function LessonQuizPage() {
 
 /** What a module quiz asks, in one phrase. */
 function moduleQuizText(kind: string, hopCount: number, conCount: number): string {
-  if (kind === 'lessons') return 'questions from this module’s lessons';
+  if (kind === 'lessons') return 'this module’s lessons';
   if (kind === 'starhops') return `${hopCount ? `${hopCount} star-hops to follow in the sky or name` : 'star-hops'}, and questions from the star-hopping lesson`;
   const cons = conCount ? `${conCount} constellations` : 'the constellations';
   if (kind === 'beyond') return `finding and naming ${cons} that never rise from your location, and their myths`;
@@ -477,6 +476,7 @@ function moduleQuizText(kind: string, hopCount: number, conCount: number): strin
 
 /** `/practice/module/:id`: the closing quiz of a course module. Records the score with setUnitScore. */
 export function ModuleQuizPage() {
+  const fromPractice=useQuizLocation().state?.from===routes.practice();
   const { id = '' } = useParams();
   const data = useQuizData();
   const mod = data?.course?.modules.find((m) => m.id === id);
@@ -508,7 +508,7 @@ export function ModuleQuizPage() {
       </Page>
     );
   }
-  if (run) return <Session key={run.id} data={data} title={title} questions={run.questions} onNewRound={start} exitTo={routes.module(mod.id)} unit={{ id: mod.id, title: `Module ${mod.number}`, backTo: routes.module(mod.id), backLabel: 'Back to the module' }} />;
+  if (run) return <Session key={run.id} data={data} title={title} questions={run.questions} onNewRound={start} exitTo={fromPractice?routes.practice():routes.module(mod.id)} unit={{ id: mod.id, title: `Module ${mod.number}`, backTo: routes.module(mod.id), backLabel: 'Back to the module' }} />;
   const hopCount = mod.kind === 'starhops' ? moduleHopIds(mod, data.hops ?? [], data).length : 0;
   const conCount = moduleConstellations(mod).length;
   return (
@@ -561,7 +561,7 @@ export function StarhopPage() {
   const month = new Intl.DateTimeFormat('en', { month: 'long', timeZone: data.observer.tz }).format(data.now);
   const hemi = data.observer.lat >= 0 ? 'northern' : 'southern';
   const modeRows: { id: HopMode; label: string; note: string }[] = [
-    { id: 'click', label: 'Follow the hop', note: 'the start is ringed and the steps are given; click the star you land on' },
+    { id: 'click', label: 'Follow the hop', note: 'tap the destination from the marked start, with optional hints' },
     { id: 'mcq', label: 'Where does this hop lead?', note: 'read the steps and pick where they take you' },
   ];
   const sample = hopsFor(hops, data.observer, season, data.now).slice(0, 3);
@@ -608,7 +608,7 @@ export function ReviewPage() {
     const items = useProgress.getState().items;
     const upcoming = nextDue(items, Date.now());
     return (
-      <Empty title="Review">
+      <Empty title="Review"><Link className="btn btn--primary" to={routes.quiz('name')}>Start a Name it round</Link>
         <p data-testid="nothing-due">
           <strong>Nothing due.</strong> {upcoming ? `Next review ${untilWords(upcoming - Date.now())}.` : 'You have not answered any questions yet — play a round and what you practise will come back here on a schedule.'}
         </p>

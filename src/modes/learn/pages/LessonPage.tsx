@@ -47,7 +47,7 @@ export default function LessonPage() {
       </Button>
       {at < screens.length - 1 && (
         <Button variant="primary" onClick={() => go(at + 1)}>
-          {screens[at + 1].kind === 'questions' ? 'Practice questions' : 'Continue'}
+          {screens[at + 1].kind === 'questions' ? 'Practice questions' : 'Next step'}
         </Button>
       )}
     </div>
@@ -63,7 +63,7 @@ export default function LessonPage() {
             </p>
             <nav aria-label="Lessons in this module">
               {place.prev && <Link to={routes.lesson(place.prev)}>← {lessonById.get(place.prev)?.title}</Link>}
-              {place.next && <Link to={routes.lesson(place.next)}>{lessonById.get(place.next)?.title} →</Link>}
+              {at===screens.length-1 && place.next && <Link to={routes.lesson(place.next)}>{lessonById.get(place.next)?.title} →</Link>}
             </nav>
           </div>
         )}

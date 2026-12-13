@@ -23,6 +23,7 @@ export function tourSteps(place: string): Step[] {
     { title: 'Welcome to Starhop', text: 'Here is a one-minute tour of the main areas. You can skip it at any point and replay it later from Settings.' },
     { title: 'This is your sky', text: `The stars over ${place} right now, or tonight once it is dark if you open the app in daylight. Drag to look around, scroll or pinch to zoom, and click any star, planet or constellation to learn about it.` },
     { target: '.ex-search', title: 'Search the sky', text: 'Type the name of a star, planet or constellation, or a catalog number such as M42, and the map flies to it.' },
+    { target: '.sky-options', title: 'Sky options', text: 'Open the layers button to adjust light pollution and labels or switch between the local sky and the atlas.' },
     { target: '.ex-tools', title: 'Location, layers and light pollution', text: 'Set where you observe from, choose what is drawn on the map (lines, names, figures, grids), and match it to how dark your sky is.' },
     { target: '.ex-view', title: 'View controls', text: 'Zoom in and out, reset the view, and turn to face north, east, south or west.' },
     { target: '.ex-time', title: 'Travel in time', text: 'Step or play time forward and back to see what rises later tonight or in another season. Now brings you back to the present.' },
@@ -71,8 +72,8 @@ export function Tour() {
 
   // First visit: begin once the sky map is up and the location prompt has been answered.
   useEffect(() => {
-    if (open || seen || !located || !ready || pathname !== '/sky') return;
-    const t = window.setTimeout(() => !useSettings.getState().tourSeen && start(), 1400);
+    if (open || seen || !located || !ready || location.hash.includes('target=') || pathname !== '/sky') return;
+    const t = window.setTimeout(() => !useSettings.getState().tourSeen && !location.hash.includes('target=') && start(), 1400);
     return () => window.clearTimeout(t);
   }, [open, seen, located, ready, pathname, start]);
 

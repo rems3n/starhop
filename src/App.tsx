@@ -1,3 +1,4 @@
+import { usePageScroll } from './observing/usePageScroll';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Redirect } from '@/lib/redirect';
@@ -42,6 +43,7 @@ const TABS: [string, string, string][] = [
 const LOCATION_PAGES = ['/sky', '/tonight', '/learn'];
 
 export default function App() {
+  usePageScroll();
   const redMode = useSettings((s) => s.redMode);
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -83,6 +85,8 @@ export default function App() {
           ))}
         </div>
         <div className="app-nav-right app-settings">
+          <div id="ask-slot" />
+          {redMode&&<button className="red-exit" aria-label="Exit night vision" onClick={()=>useSettings.getState().setRedMode(false)}>Red ×</button>}
           <SettingsMenu />
           <AccountMenu />
         </div>
@@ -113,7 +117,7 @@ export default function App() {
           <button type="button" className="btn btn--quiet btn--sm" onClick={() => setSigninNotice('')}>Dismiss</button>
         </div>
       )}
-      {needsLocation && <FirstRunLocation />}
+      {needsLocation && !(fullBleed && new URLSearchParams(search).has('target')) && <FirstRunLocation />}
       <Tour />
     </div>
   );

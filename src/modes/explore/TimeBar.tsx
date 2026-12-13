@@ -8,6 +8,7 @@ import { STEP_UNITS, canStepRate, fromLocalInputValue, rateShort, rateWords, ste
 export interface TimeBarHandle { togglePlay(): void }
 
 interface Props {
+  onNow:()=>void;
   ctl: SkyController | null;
   observer: Observer;
   /** Lets the page bind the space bar */
@@ -16,9 +17,10 @@ interface Props {
 
 const UNIT_KEY = 'starhop.explore.stepUnit';
 
-export function TimeBar({ ctl, observer, handle }: Props) {
+export function TimeBar({ ctl, observer, handle, onNow }: Props) {
   const tz = observer.tz;
   const [label, setLabel] = useState<{ date: string; time: string }>({ date: '', time: '' });
+  const [preview, setPreview] = useState(false);
   const [rate, setRate] = useState(1);
   const [paused, setPaused] = useState(false);
   const [unit, setUnit] = useState<StepUnit>(() => {
@@ -37,6 +39,7 @@ export function TimeBar({ ctl, observer, handle }: Props) {
 
   // The engine reports time at ~10 Hz while the clock runs; React only re-renders when the shown minute changes.
   const show = useCallback((d: Date) => {
+    setPreview(Math.abs(+d-Date.now())>60000);
     const next = { date: formatDate(d, tz), time: formatTime(d, tz) };
     const key = `${next.date}|${next.time}`;
     if (key !== last.current) {
@@ -140,20 +143,23 @@ export function TimeBar({ ctl, observer, handle }: Props) {
       )}
       <div className="ex-time-main">
         <button type="button" className="ex-time-clock" onClick={openPicker} aria-expanded={picker} title="Jump to a date and time">
+          <span className="clock-state">{preview?'Preview':paused?'Paused':'Now'}</span>
           <span className="ex-time-hm">{label.time || '—'}</span>
           <span className="ex-time-date">{label.date}</span>
         </button>
+        {preview&&<button className="btn quick-now" onClick={()=>{jump(new Date());apply(1,false);onNow();setMore(false)}}>Now</button>}
         <div className="ex-time-group">
           <Button size="sm" icon variant="quiet" aria-label={`Back one ${unitLabel.label.toLowerCase()}`} title={`Back one ${unitLabel.label.toLowerCase()}`} onClick={() => step(-1)}><Icon name="stepBack" /></Button>
           <Button icon variant={paused ? 'primary' : 'default'} aria-label={paused ? 'Play' : 'Pause'} title={paused ? 'Play (space)' : 'Pause (space)'} onClick={togglePlay}><Icon name={paused ? 'play' : 'pause'} /></Button>
           <Button size="sm" icon variant="quiet" aria-label={`Forward one ${unitLabel.label.toLowerCase()}`} title={`Forward one ${unitLabel.label.toLowerCase()}`} onClick={() => step(1)}><Icon name="stepForward" /></Button>
         </div>
         <Button className="ex-time-more" size="sm" variant="quiet" pressed={more} aria-label={more ? 'Fewer time controls' : 'More time controls'} onClick={() => setMore(!more)}>
-          <span className="ex-time-more-rate">{rateShort(shownRate)}</span>
+          <span className="ex-time-more-rate">{shownRate===1?'1×':rateShort(shownRate)}</span>
           <Icon name={more ? 'chevronDown' : 'chevronUp'} size={16} />
         </Button>
       </div>
       <div className="ex-time-extra">
+        <Button className="narrow-back" aria-label={`Back one ${unitLabel.label.toLowerCase()}`} onClick={()=>step(-1)}><Icon name="stepBack" /> Back</Button>
         <label className="ex-time-unit">
           <span className="sr-only">Step size</span>
           <span className="ex-time-unit-pre" aria-hidden>Step</span>
@@ -163,10 +169,10 @@ export function TimeBar({ ctl, observer, handle }: Props) {
         </label>
         <div className="ex-time-group">
           <Button size="sm" icon variant="quiet" aria-label="Slower, or backwards" title="Slower, or backwards" disabled={!canStepRate(rate, -1)} onClick={() => apply(stepRate(rate, -1), false)}><Icon name="slower" /></Button>
-          <span className="ex-time-rate" aria-live="polite">{rateWords(shownRate)}</span>
+          <span className="ex-time-rate" aria-live="polite">{shownRate===1?'1× speed':rateWords(shownRate)}</span>
           <Button size="sm" icon variant="quiet" aria-label="Faster" title="Faster" disabled={!canStepRate(rate, 1)} onClick={() => apply(stepRate(rate, 1), false)}><Icon name="faster" /></Button>
         </div>
-        <Button size="sm" onClick={() => { jump(new Date()); apply(1, false); }} title="Back to the present, running in real time">Now</Button>
+        <Button size="sm" onClick={() => { jump(new Date()); apply(1, false);onNow(); }} title="Back to the present, running in real time">Now</Button>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { EventSave } from '@/observing/notebook';
 import { useEffect, useMemo, useState } from 'react';
 import { getBody, visibilityOn, yearEvents } from '@/astro';
 import { showers } from '@/content';
@@ -127,6 +128,7 @@ export default function EventsPage() {
                       {e.visibleHere ? <Chip tone="good">Visible from here</Chip> : <Chip>Not visible from here</Chip>}
                     </div>
                     <p className="ln-small">{e.detail}</p>
+                    <div className="event-tools"><span className="dim">Event time · {formatTime(e.date,tz)} </span><EventSave event={e} tz={tz}/></div>
                     <Button size="sm" pressed={sel === e} onClick={() => setSel(sel === e ? null : e)}>
                       {sel === e ? 'Showing' : 'Show the sky then'}
                     </Button>

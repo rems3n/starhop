@@ -1,6 +1,8 @@
+import { recordAttempt } from '@/observing/notebook';
 /** Runs one session: a question at a time, immediate feedback, score, timer, end summary. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useAccount } from '@/lib/account';
+import { Link, useLocation } from 'react-router-dom';
 import { routes } from '@/lib/routes';
 import { UNIT_PASS_SCORE, useProgress, type Grade } from '@/store/progress';
 import { useSettings } from '@/store/settings';
@@ -13,6 +15,7 @@ import { debugOn, SkyStage } from './SkyStage';
 import { isTyping } from './useQuizData';
 
 export interface Answer {
+  assisted?:boolean;
   correct: boolean;
   /** What the learner answered, for feedback */
   given?: string;
@@ -66,8 +69,11 @@ export interface SessionProps {
   summaryNote?: ReactNode;
 }
 
-export function Session({ data, title, questions: initial, onNewRound, exitTo = routes.practice(), unit, summaryNote }: SessionProps) {
+export function Session({ data, title, questions: initial, onNewRound, exitTo:defaultExit = routes.practice(), unit, summaryNote }: SessionProps) {
   const diff = useSettings((s) => s.difficulty);
+  const {state}=useLocation();
+  const exitTo = typeof state?.returnPath==='string' && /^\/(library|learn|practice)(\/|$|\?)/.test(state.returnPath) ? state.returnPath : defaultExit;
+  const {status,enabled}=useAccount();
   const [questions, setQuestions] = useState(initial);
   const [idx, setIdx] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
@@ -89,7 +95,8 @@ export function Session({ data, title, questions: initial, onNewRound, exitTo = 
     (a: Answer) => {
       if (!q || resultRef.current) return;
       const ms = performance.now() - startRef.current;
-      const aided = q.kind === 'find' ? diff.lines || diff.labels : q.kind === 'name' ? diff.lines && !q.typed : false;
+      const aided = a.assisted || (q.kind === 'find' ? diff.lines || diff.labels : q.kind === 'name' ? diff.lines && !q.typed : false);
+      if(q.kind==='hop'){recordAttempt(q.hopId,a.correct,!!a.assisted||!!a.skipped)}
       const grade = a.selfGrade ?? gradeFor({ correct: a.correct, ms, fastMs: fastFor(q), aided });
       const r: Result = { ...a, q, grade, ms };
       resultRef.current = r;
@@ -191,6 +198,8 @@ export function Session({ data, title, questions: initial, onNewRound, exitTo = 
               </p>
             )}
             {summaryNote && <p className="dim">{summaryNote}</p>}
+            {status==='guest'&&<p className="dim">Practice results saved in this browser. {enabled&&<Link to={routes.signin(routes.progress())}>Sign in to sync practice</Link>}</p>}
+            {results.some(r=>r.q.kind==='hop')&&<div className="field-row">{results.filter(r=>r.q.kind==='hop').slice(0,1).map(r=>r.q.kind==='hop'&&<Link key={r.q.key} className="btn btn--primary" to={routes.sky(r.q.target,state?.time && Number.isFinite(Date.parse(state.time))? new Date(state.time):undefined)}>Return to {r.q.targetName}</Link>)}</div>}
             <div className="row row--wrap qz-summary-actions">
               {missed.length > 0 && (
                 <Button variant="primary" onClick={() => restart(missed.map((r) => r.q))}>
@@ -340,6 +349,7 @@ function McqView({ q, result, answer, next }: ViewProps<McqQ>) {
           }}
         />
         {result && <Feedback result={result}>{q.explanation}</Feedback>}
+        {result&&!result.correct&&q.itemId.startsWith('know:')&&<a href={'#'+routes.lesson(q.itemId.split(':')[1])} target="_blank" rel="noopener">Review this lesson in a new tab</a>}
         {!result && (
           <div className="qz-read-actions">
             <Button variant="quiet" size="sm" onClick={() => answer({ correct: false, skipped: true })}>

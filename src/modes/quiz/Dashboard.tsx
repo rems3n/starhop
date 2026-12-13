@@ -1,3 +1,4 @@
+import { Journal } from '@/observing/notebook';
 /** Progress dashboard: module quiz scores, constellations by course module, star-hops, myths, lessons, reset. */
 import { Fragment, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -98,10 +99,10 @@ export function Dashboard() {
           <p className="dim qz-lead">How well you know each constellation, skill by skill. An empty box means not started; green means mastered ({Math.round(MASTERED_AT * 100)}% or better).</p>
         </div>
         <div className="row row--wrap">
-          <Link className="btn btn--primary" to={weakestRoute()}>Practise weakest</Link>
-          <Link className={`btn`} to={routes.review()}>Review {due ? `(${due} due)` : ''}</Link>
+          {Object.values(items).some(i=>i.con) ? <Link className="btn btn--primary" to={weakestRoute()}>Practise weakest</Link>:<Link className="btn btn--primary" to={routes.quiz('name')}>Try Name it</Link>}
+          {!!due&&<Link className="btn" to={routes.review()}>Review ({due} due)</Link>}
         </div>
-      </header>
+      </header><Journal progress/>
 
       <dl className="qz-stats">
         <div><dt>Constellations started</dt><dd data-testid="stat-started">{started}<span> / 88</span></dd></div>
