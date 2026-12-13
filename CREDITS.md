@@ -334,3 +334,7 @@ All diagrams in lessons are original drawings made for this project (`src/modes/
 | `img/Saturn-3.jpg` | planets-near-ecliptic, planets-up-close | photograph (Compact camera held to the eyepiece of a 250 mm Dobsonian telescope) | Lapos71 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | <https://commons.wikimedia.org/wiki/File:Planet_Saturn.jpg> |
 | `img/Sirius-1.jpg` | star-life-cycle | photograph (Colour processing not stated at source) | NASA, ESA, H. Bond (STScI), and M. Barstow (University of Leicester) | Public domain | <https://commons.wikimedia.org/wiki/File:Sirius_A_and_B_Hubble_photo.jpg> |
 | `img/Uranus-2.jpg` | planets-up-close | photograph (Colour processing not stated at source) | NASA, ESA, A.A. Simon (NASA Goddard), and M.H. Wong and A.I. Hsu (University of California, Berkeley) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | <https://commons.wikimedia.org/wiki/File:Adding_to_Uranus's_legacy.tif> |
+
+### Homepage
+- Alpine sky photograph ([Unsplash](https://images.unsplash.com/photo-1519681393784-d120267933ba), [license](https://unsplash.com/license)). The interactive constellations are separate teaching overlays.
+- The projected star positions in `src/modes/home/patterns.ts` and `field.json` are adapted from the HYG Database by David Nash, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The latter is a cropped sky chart centered on RA 92°, Dec −4° with 15 units per degree.

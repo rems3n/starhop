@@ -10,22 +10,19 @@
 .app .btn,
 .app summary,
 .ex-loc-city,
-.ex-info-grip,
-.btn.hm-btn {
+.ex-info-grip {
   min-height: 44px;
 }
 .app .btn {
   padding-inline: 13px;
   border-radius: 9px;
 }
-.app .btn--primary,
-.hm .btn--primary {
+.app .btn--primary {
   background: var(--action);
   border-color: var(--action);
   color: var(--amber-ink);
 }
-.app .btn--primary:hover,
-.hm .btn--primary:hover {
+.app .btn--primary:hover {
   background: var(--vega);
 }
 .app .btn--icon {
@@ -1006,7 +1003,7 @@ html[data-red='true'] {
   --bad: #ff7862;
 }
 html[data-red='true'] .sky-root,
-html[data-red='true'] :is(img, video, .hm-sky, main svg) {
+html[data-red='true'] :is(img, video, main svg) {
   filter: grayscale(1) sepia(1) saturate(12) hue-rotate(314deg) brightness(0.73);
 }
 html[data-red='true'] .app-tab[aria-current='page'] {
@@ -1060,63 +1057,7 @@ html[data-red='true'] .app .red-exit {
 .app .ex-time-extra .narrow-back {
   display: none;
 }
-.hm .hm-hud,
-.hm .hm-seg,
-.hm .hm-btn {
-  border-radius: 12px;
-}
-.hm .hm-seg {
-  overflow: hidden;
-}
-.hm .hm-seg button {
-  min-height: 44px;
-}
-.hm-hero:has([data-basic='true']) .figure-toggle {
-  display: none;
-}
-.hm-hero:has([data-basic='true']) .hm-seg {
-  grid-template-columns: 1fr 1fr;
-}
 @media (max-width: 720px) {
-  .hm .hm-hero {
-    display: flex;
-    align-items: flex-end;
-    height: auto;
-    min-height: min(780px, 100svh);
-    padding-top: 170px;
-  }
-  .hm .hm-copy {
-    position: relative;
-    padding: 38px 0 max(22px, env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, #000c 20%, #000 99%);
-    width: 100%;
-  }
-  .hm .hm-cta {
-    gap: 8px;
-  }
-  .hm .hm-cta .hm-btn {
-    font-size: 15px;
-    padding: 0 10px;
-    flex: 1 0 auto;
-  }
-  .hm .hm-cta .btn--primary {
-    flex-basis: 100%;
-  }
-  .hm .hm-cta .hm-signin {
-    margin-left: 0;
-  }
-  .hm .hm-lede {
-    font-size: 16px;
-    margin-bottom: 14px;
-  }
-  .hm .hm-hud {
-    top: max(12px, env(safe-area-inset-top));
-    gap: 5px;
-    padding: 10px;
-  }
-  .hm .hm-hud-row:nth-child(3) {
-    display: none;
-  }
   .app .ex-root .ex-tools .btn {
     min-width: 0;
   }

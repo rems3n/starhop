@@ -1,124 +1,290 @@
-/**
- * Landing page (route "/"): no app navigation. The hero is the real sky engine, slowly turning.
- * Below it, Story.tsx follows the hook video beat by beat with drawn animations instead of photographs.
- */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useAccount } from '@/lib/account';
-import { SkyView } from '@/sky';
-import { compass } from '@/lib/format';
-import { formatTime } from '@/lib/time';
 import { routes } from '@/lib/routes';
-import { useSettings } from '@/store/settings';
-import { DEFAULT_LAYERS, type LayerState, type SkyController } from '@/types';
-import { Story } from './Story';
+import { ids, patterns, starHints } from './patterns';
+import { Story, Star } from './Story';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '@fontsource-variable/figtree';
 import './home.css';
 
-const HERO_LAYERS: LayerState = { ...DEFAULT_LAYERS, constellationArt: true, constellationNames: true, starNames: false, dsoMarkers: false, deepSky: false, atmosphere: false, horizon: false, ground: true };
-/** The page's call to action, at the top and again at the end. */
-function Cta() {
-  const account = useAccount();
-  if (account.status === 'signed-in') return <div className="hm-cta"><Link className="btn btn--primary hm-btn" to={routes.sky()}>Open the app</Link></div>;
+const navItems = [
+  ['Tonight', routes.tonight()],
+  ['Learn', routes.learn()],
+  ['Library', routes.library()],
+  ['Practice', routes.practice()],
+];
+const constellations = Object.keys(patterns);
+
+function Brand() {
   return (
-    <div className="hm-cta">
-      <Link className="btn btn--primary hm-btn" to={routes.tonight()}>Find your first star</Link>
-      <Link className="btn hm-btn" to={routes.sky()}>Explore the map</Link>
-      {account.enabled && (
-        <>
-          <Link className="btn hm-btn" to={routes.signin(undefined, 'signup')}>Sign up</Link>
-          <Link className="hm-signin" to={routes.signin()}>Sign in</Link>
-        </>
-      )}
+    <a className="brand" href="#/" aria-label="Starhop home" onClick={() => document.querySelector('.landing')?.scrollTo(0, 0)}>
+      <svg aria-hidden="true" viewBox="0 0 44 44">
+        <path fill="currentColor" d="M20 1C22 16 24 19 39 22 24 24 22 27 20 43 18 27 15 24 1 22 15 19 18 16 20 1Z" />
+        <path fill="currentColor" d="M35 0Q36 7 43 8 36 9 35 16 34 9 27 8 34 7 35 0Z" />
+        <path d="M6 29C-7 44 19 37 39 15" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+      </svg>
+      Starhop
+    </a>
+  );
+}
+function Constellation({ name, choose }: { name: string; choose: (s: string) => void }) {
+  const { pts, lines, fea } = patterns[name];
+  const xs = Object.values(pts).map((p) => p[0]),
+    ys = Object.values(pts).map((p) => p[1]);
+  const left = Math.min(...xs),
+    top = Math.min(...ys),
+    width = Math.max(...xs) - left,
+    height = Math.max(...ys) - top;
+  const scale = Math.min(62 / width, 79 / height);
+  const position = (key: string) => [
+    50 + (pts[key][0] - left - width / 2) * scale,
+    50 + (pts[key][1] - top - height / 2) * scale,
+  ];
+  return (
+    <div id="tracing" role="group" aria-label={name}>
+      <svg key={name} aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {lines.map((line) => (
+          <polyline
+            key={line}
+            points={line
+              .split(' ')
+              .map((k) => position(k).join(','))
+              .join(' ')}
+          />
+        ))}
+      </svg>
+      {Object.keys(pts).map((star) => {
+        const [x, y] = position(star),
+          bright = fea.includes(star);
+        return (
+          <div
+            key={star}
+            className={'skyPoint' + (bright ? ' bright' : '') + (star === fea[0] ? ' highlight' : '')}
+            style={{ left: x + '%', top: y + '%' }}
+          >
+            {bright && (
+              <button
+                className={'starName' + (x > 58 ? ' onleft' : '')}
+                aria-label={'Learn about ' + star}
+                onClick={() => choose(star)}
+              >
+                <span>{star}</span>
+              </button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
-
-export default function HomePage() {
-  const located = useSettings(s=>s.locationChosen);
-  const observer = useSettings((s) => s.observer);
-  const [ctl, setCtl] = useState<SkyController | null>(null);
-  const [figures, setFigures] = useState(true);
-  const [lines, setLines] = useState(true);
-  const [spin, setSpin] = useState(true);
-  const [readout, setReadout] = useState({ dir: 'S', time: '' });
-  const heroRef = useRef<HTMLDivElement>(null);
-  const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-  const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Slow pan around the horizon; stops while the visitor drags, and for good if they ask.
+function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!ctl || !spin || reduce) return;
-    let raf = 0, last = performance.now(), held = false;
-    const el = heroRef.current;
-    const down = () => (held = true), up = () => (held = false);
-    el?.addEventListener('pointerdown', down);
-    window.addEventListener('pointerup', up);
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (!held && !document.hidden) ctl.setView({ lon: (ctl.getView().lon + dt * 1.6) % 360 });
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      el?.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointerup', up);
-    };
-  }, [ctl, spin, reduce]);
-
-  useEffect(() => {
-    if (!ctl) return;
-    const upd = () => setReadout({ dir: compass(ctl.getView().lon), time: formatTime(ctl.getTime(), observer.tz) });
-    upd();
-    const id = setInterval(upd, 1000);
-    return () => clearInterval(id);
-  }, [ctl, observer.tz]);
-
-  useEffect(() => { ctl?.setLayers({ constellationArt: figures, constellationLines: lines }); }, [ctl, figures, lines]);
-
-  // The page must keep scrolling when the wheel is over the hero: keep the event from the sky's zoom handler.
-  useEffect(() => {
-    const el = heroRef.current;
-    if (!el) return;
-    const stop = (e: WheelEvent) => e.stopPropagation();
-    el.addEventListener('wheel', stop, { capture: true });
-    return () => el.removeEventListener('wheel', stop, { capture: true });
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
   }, []);
-
   return (
-    <div className="hm">
-      <header className="hm-hero" ref={heroRef}>
-        <div className={`hm-sky${coarse ? ' is-static' : ''}`}>
-          <SkyView
-            options={{ observer, time: new Date(), timeRate: 1, layers: HERO_LAYERS, limitingMag: 6.3, view: { mount: 'altaz', lon: 180, lat: 34, fov: 92, roll: 0 }, inputMode: coarse ? 'none' : 'navigate', showSelection: false }}
-            onReady={setCtl}
-          />
-        </div>
-        <div className="hm-hud" role="group" aria-label="Live sky controls">
-          <div className="hm-hud-row"><span>{located?"Live sky":"Example sky"}</span><b>{observer.name}</b></div>
-          <div className="hm-hud-row"><span>Local time</span><b>{readout.time}</b></div>
-          <div className="hm-hud-row"><span>Looking</span><b>{readout.dir}</b></div>
-          <div className="hm-seg">
-            <button type="button" className="figure-toggle" aria-pressed={figures} onClick={() => setFigures(!figures)}>Figures</button>
-            <button type="button" aria-pressed={lines} onClick={() => setLines(!lines)}>Lines</button>
-            <button type="button" aria-pressed={spin} onClick={() => setSpin(!spin)}>Turn</button>
+    <dialog
+      ref={ref}
+      aria-labelledby="sheet-title"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.currentTarget === e.target) onClose();
+      }}
+    >
+      <button id="close" aria-label="Close dialog" onClick={onClose}>
+        ×
+      </button>
+      {children}
+    </dialog>
+  );
+}
+function Credits() {
+  return (
+    <div className="credits">
+      <h2 id="sheet-title">Images &amp; data</h2>
+      <p>
+        Mountain sky ·{' '}
+        <a href="https://images.unsplash.com/photo-1519681393784-d120267933ba" target="_blank" rel="noopener">
+          Unsplash
+        </a>
+        . The constellations are teaching overlays.
+      </p>
+      <p>
+        Star positions adapted from David Nash’s HYG Database ·{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">
+          CC BY-SA 4.0
+        </a>
+        .
+      </p>
+      <p>Orion Nebula · NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope Orion Treasury Project Team.</p>
+      <p>
+        Constellation art by Johan Meuris and Stellarium contributors ·{' '}
+        <a href="https://github.com/Stellarium/stellarium/tree/master/skycultures/modern" target="_blank" rel="noopener">
+          Stellarium
+        </a>{' '}
+        ·{' '}
+        <a href="https://artlibre.org/licence/lal/en/" target="_blank" rel="noopener">
+          Free Art License
+        </a>
+        .
+      </p>
+    </div>
+  );
+}
+export default function HomePage() {
+  const [index, setIndex] = useState(0);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const signedIn = useAccount((s) => s.status === 'signed-in');
+  const canJoin = useAccount((s) => s.enabled) && !signedIn;
+  const start = canJoin ? routes.signin(routes.tonight(), 'signup') : routes.tonight();
+  const label = signedIn ? 'Open Tonight' : canJoin ? 'Get started free' : 'Find your first star';
+  const name = constellations[index];
+  const links = navItems.map(([title, to]) => (
+    <Link key={to} to={to}>
+      {title}
+    </Link>
+  ));
+  const login = canJoin ? (
+    <Link className="signin" to={routes.signin()}>
+      Sign in
+    </Link>
+  ) : null;
+  const mapIcon = (
+    <svg
+      aria-hidden="true"
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="9.8" />
+      <path d="m16 7-2 7-6 3 2-6Z" />
+    </svg>
+  );
+  const actions = (hero = false) => (
+    <div className="actions">
+      <Link to={start} className="primary">
+        {label}
+      </Link>
+      <Link to={routes.sky()} className="secondary">
+        {hero && mapIcon}Explore the map
+      </Link>
+    </div>
+  );
+  return (
+    <div className="landing">
+      <main>
+        <section className="nightHero">
+          <header className="wrap">
+            <Brand />
+            <nav className="desktop" aria-label="Main">
+              {links}
+            </nav>
+            <div className="account">
+              {login}
+              <Link className="navjoin" to={start}>
+                {canJoin ? 'Sign up free' : 'Open Tonight'}
+              </Link>
+              <button className="hamburger" aria-label="Open navigation" onClick={() => setSheet('menu')}>
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M3 8h18M3 16h18" />
+                </svg>
+              </button>
+            </div>
+          </header>
+          <div className="wrap nightMain">
+            <div className="pitch">
+              <h1>
+                Learn to read
+                <br />
+                <em>the night sky.</em>
+              </h1>
+              <p>Find the stars above you, trace constellations, and learn to recognize them on your own.</p>
+              {actions(true)}
+            </div>
+            <div className="skyExample">
+              <Constellation name={name} choose={setSheet} />
+            </div>
           </div>
-          {!coarse && <span>Drag the sky to look around.</span>}
-        </div>
-        <div className="hm-copy">
-          <div className="hm-wrap">
-            <h1>Starhop</h1>
-            <p className="hm-sub">Learn the night sky</p>
-            <p className="hm-lede">See what’s visible tonight, follow a star-hop and practice finding it on your own.</p>
-            <Cta />
+          <div className="wrap nightControls">
+            <div className="hint">
+              <Star /> Select a star to learn more
+            </div>
+            <div className="constSwitch">
+              {[-1, 1].map((d) => (
+                <button
+                  key={d}
+                  aria-label={d === 1 ? 'Next constellation' : 'Previous constellation'}
+                  onClick={() => setIndex((i) => (i + d + constellations.length) % constellations.length)}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    fill="none"
+                    strokeWidth="1.6"
+                  >
+                    <path d={d === 1 ? 'm9 5 7 7-7 7' : 'm15 5-7 7 7 7'} />
+                  </svg>
+                </button>
+              ))}
+              <span aria-live="polite">{name}</span>
+            </div>
           </div>
+        </section>
+        <Story canJoin={canJoin} actions={actions()} />
+      </main>
+      <footer className="wrap">
+        <Brand />
+        <div>
+          {signedIn ? <Link to={routes.profile()}>Profile</Link> : login}
+          <Link to={routes.library()}>Library</Link>
+          <button onClick={() => setSheet('credits')}>Image credits</button>
         </div>
-      </header>
-
-      <Story cta={<Cta />} />
-
-      <footer className="hm-foot"><div className="hm-wrap"><span>Starhop</span><span>Open data and images. No ads or trackers.</span><Link to={routes.tonight()}>Explore tonight</Link></div></footer>
+      </footer>
+      {sheet && (
+        <Sheet onClose={() => setSheet(null)}>
+          {sheet === 'menu' ? (
+            <nav className="mobileLinks">
+              <h2 id="sheet-title">Starhop</h2>
+              <Link to={routes.sky()}>Sky map</Link>
+              {links}
+              {signedIn ? <Link to={routes.profile()}>Profile</Link> : login}
+              {canJoin && (
+                <Link to={start} className="primary">
+                  Sign up free
+                </Link>
+              )}
+            </nav>
+          ) : sheet === 'credits' ? (
+            <Credits />
+          ) : (
+            <div className="article">
+              <div className="micro">Star guide</div>
+              <h2 id="sheet-title">{sheet}</h2>
+              <p>{starHints[sheet]}</p>
+              <div className="actions">
+                <Link className="primary" to={routes.sky('star:' + ids[sheet])}>
+                  Find on sky map
+                </Link>
+                {canJoin && (
+                  <Link className="secondary" to={routes.signin(routes.learn(), 'signup')}>
+                    Sign up free
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+        </Sheet>
+      )}
     </div>
   );
 }
