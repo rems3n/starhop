@@ -5,6 +5,7 @@
  * Browser: `await loadCatalog()` (fetches public/data/*.json once, cached) or the `useCatalog()` hook.
  * Node (tests, validator): `buildCatalog(raw)` with JSON read from disk.
  */
+import { roman } from './roman';
 import * as Astronomy from 'astronomy-engine';
 import { useEffect, useState } from 'react';
 import asterismsJson from '@/content/asterisms.json';
@@ -173,7 +174,11 @@ export function buildCatalog(raw: RawCatalog): Catalog {
   }
   const asterisms = asterismsJson as unknown as AsterismLite[];
   const asterismById = new Map(asterisms.map((a) => [a.id, a]));
-  const images = raw.images ?? {};
+  const images: Record<string, SkyImage[]> = { ...raw.images };
+  for (const image of roman) {
+    const ref = image.target;
+    images[ref] = [image, ...(images[ref] ?? []).filter((other) => other.file !== image.file)];
+  }
 
   const deepDsos: Dso[] = [];
   function indexDso(d: Dso): void {

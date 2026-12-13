@@ -25,6 +25,8 @@ export interface ObjectInfoProps {
   date: Date;
   /** 'panel' = compact side panel in Explore; 'page' = roomy full page in Learn */
   variant?: 'panel' | 'page';
+  /** The sky popup renders the gallery beside the observing hint. */
+  showGallery?: boolean;
   /** "Show in sky" for links inside the panel. Default: open the sky map at that target */
   onTarget?: (ref: TargetRef) => void;
 }
@@ -186,7 +188,7 @@ function Equipment_({ t, body, blurb, bortle, catalog }: { t: ResolvedTarget; bo
 // ───────────────────────────── The panel ─────────────────────────────
 
 /** Everything about one object: what it is, type, distance, size, magnitude, how to find it, when it is visible, equipment, image gallery. */
-export function ObjectInfo({ targetRef, observer, date, variant = 'panel', onTarget }: ObjectInfoProps) {
+export function ObjectInfo({ targetRef, observer, date, variant = 'panel', showGallery = true, onTarget }: ObjectInfoProps) {
   const catalog = useCatalog();
   const bortle = useSettings((s) => s.bortle);
   const isBody = targetRef.startsWith('body:');
@@ -217,7 +219,7 @@ export function ObjectInfo({ targetRef, observer, date, variant = 'panel', onTar
   const asterism = t.kind === 'asterism' ? asterismById.get(asterismIdOf(t.ref) ?? '') : undefined;
   const inCon = t.star?.con ?? t.dso?.con ?? body?.con;
   const con = inCon ? catalog.conById.get(inCon) : undefined;
-  const images = catalog.imagesFor(t.ref);
+  const images = showGallery ? catalog.imagesFor(t.ref) : [];
 
   // Header
   let kind = '';

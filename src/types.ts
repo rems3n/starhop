@@ -128,6 +128,8 @@ export type ImageKind = 'photograph' | 'false-color' | 'artist-impression' | 'si
 
 /** public/data/images.json — Record<TargetRef, SkyImage[]>, files under public/img/ */
 export interface SkyImage {
+  /** Optional movie. The file field supplies its thumbnail. */
+  video?: string;
   /** Path relative to the site root, e.g. "img/M42-1.jpg" */
   file: string;
   title: string;

@@ -3,6 +3,7 @@ import { MapAlternative } from '@/observing/MapAlternative';
 import { Target } from '@/observing/Target';
 import { useSearchParams } from 'react-router-dom';
 import { altAzOf, currentNightDate, getBody, visibilityOn } from '@/astro';
+import { imageUrl } from '@/components/object/ImageGallery';
 import { ObjectInfo } from '@/components/object';
 import { asterismIdOf, visTargetOf } from '@/components/object/targets';
 import { asterismById } from '@/content';
@@ -380,6 +381,7 @@ export default function ExplorePage() {
 
   const b = BORTLE[bortle - 1];
   const focus = selected && catalog?.resolve(selected,{date,observer});
+  const photoPreview = focus && catalog?.imagesFor(focus.ref)[0];
   const preview = Math.abs(+date-Date.now())>60000;
   const root = useRef<HTMLDivElement>(null);
   useEffect(()=>{
@@ -458,6 +460,7 @@ export default function ExplorePage() {
             <button type="button" className="ex-info-grip" onClick={() => setSheetOpen(!sheetOpen)} aria-expanded={sheetOpen}>
               <Icon name={sheetOpen ? 'chevronDown' : 'chevronUp'} size={16} />
               {sheetOpen ? 'Show less' : 'Show details'}
+              {!sheetOpen && photoPreview && <img className="target-preview" src={imageUrl(photoPreview.file)} alt="" />}
             </button>
             <Button variant="quiet" size="sm" icon aria-label="Centre in the sky" title="Centre in the sky" onClick={() => select(selected, { fly: true })}><Icon name="target" size={16} /></Button>
             <Button variant="quiet" size="sm" icon aria-label="Close" title="Close (Esc)" onClick={() => select(null)}><Icon name="close" size={16} /></Button>
@@ -466,7 +469,7 @@ export default function ExplorePage() {
             {focus && <Target target={focus} catalog={catalog} date={date} atlas={mode==='atlas'} field={field} toggle={()=>{setField(!field);setSheetOpen(false);setTools(false);setPopover(null)}} locate={()=>setLocationOpen(true)} />}
             <div className="target-science">
             {mode === 'live' && <BestTimeHint targetRef={selected} date={date} ctl={ctl} onShow={() => select(selected, { fly: true })} />}
-            <ObjectInfo targetRef={selected} observer={observer} date={date} variant="panel" onTarget={(ref) => select(ref, { fly: true })} />
+            <ObjectInfo targetRef={selected} observer={observer} date={date} variant="panel" showGallery={!focus} onTarget={(ref) => select(ref, { fly: true })} />
             </div>
           </div>
         </aside>

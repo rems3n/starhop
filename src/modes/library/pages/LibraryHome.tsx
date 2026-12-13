@@ -1,3 +1,4 @@
+import { roman } from '@/data/roman';
 import { routesTo } from '@/observing/plan';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -42,6 +43,9 @@ export default function LibraryHome() {
     { to: routes.objects(), title: 'Deep-sky objects', count: String(env.catalog.dsos.length), text: 'Clusters, nebulae and galaxies, including the Messier and Caldwell lists.' },
     { to: routes.planets(), title: 'Sun, Moon and planets', count: '9', text: 'Where each one is today and whether you can see it tonight.' },
   ];
+  const release = { to: routes.roman(), title: 'Roman Space Telescope', count: String(roman.length), text: 'Explore the first six infrared images and a coronagraph video from NASA’s Roman mission.' };
+  cards.unshift(release);
+  const showRoman = matchesText([release.title, ...roman.map(image => image.title)].join(' '), q);
   const writeups = blurbRefs.length;
 
   return (
@@ -53,7 +57,8 @@ export default function LibraryHome() {
       </label>
       {results ? (
         <div className="lb-results" role="region" aria-label="Search results">
-          {!results.sky.length && !results.myths.length && !results.hops.length && <p className="lb-empty dim">Nothing found for “{q}”.</p>}
+          {showRoman && <Link className="btn" to={release.to}>{release.title} · First images</Link>}
+          {!showRoman && !results.sky.length && !results.myths.length && !results.hops.length && <p className="lb-empty dim">Nothing found for “{q}”.</p>}
           {results.sky.length > 0 && (
             <section>
               <h2 className="lb-h2">In the sky</h2>

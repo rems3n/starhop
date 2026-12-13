@@ -31,6 +31,7 @@ export const routes = {
   lesson: (id: string) => `/learn/lesson/${id}`,
   // Library
   library: () => '/library',
+  roman: () => '/library/roman',
   constellations: () => '/library/constellations',
   constellation: (id: string) => `/library/constellation/${id}`,
   myths: () => '/library/myths',

@@ -6,6 +6,7 @@ import { LibraryNav } from './components/common';
 import '@/modes/learn/learn.css';
 import './library.css';
 
+const Roman = lazy(() => import('./pages/RomanPage'));
 const Home = lazy(() => import('./pages/LibraryHome'));
 const Constellations = lazy(() => import('./pages/ConstellationsList'));
 const ConstellationDetail = lazy(() => import('./pages/ConstellationDetail'));
@@ -28,6 +29,7 @@ export default function LibraryRoutes() {
       <Suspense fallback={<Loading label="Loading…" />}>
         <Routes>
           <Route index element={<Home />} />
+          <Route path="roman" element={<Roman />} />
           <Route path="constellations" element={<Constellations />} />
           <Route path="constellation/:id" element={<ConstellationDetail />} />
           <Route path="myths" element={<Myths />} />

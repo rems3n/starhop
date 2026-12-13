@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ImageKind, SkyImage } from '@/types';
+import './object.css';
 
 /** The kind of picture is shown on every image so nobody mistakes an illustration for a photograph. */
 export const IMAGE_KIND: Record<ImageKind, { label: string; cls: string }> = {
@@ -39,8 +40,13 @@ function Lightbox({ images, index, onIndex, onClose }: { images: SkyImage[]; ind
   return createPortal(
     <div className="obj-lightbox" role="dialog" aria-modal aria-label={img.title} onClick={onClose}>
       <figure className="obj-lightbox-fig" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="btn btn--sm obj-lightbox-close" onClick={onClose} autoFocus>Close</button>
         <div className="obj-lightbox-stage">
-          <img src={imageUrl(img.file)} alt={img.title} width={img.width} height={img.height} />
+          {img.video ? (
+            <video key={img.video} src={imageUrl(img.video)} poster={imageUrl(img.file)} controls playsInline muted aria-label={img.title} />
+          ) : (
+            <img src={imageUrl(img.file)} alt={img.title} width={img.width} height={img.height} />
+          )}
           {many && (
             <>
               <button type="button" className="obj-lightbox-nav obj-lightbox-nav--prev" aria-label="Previous image" onClick={() => step(-1)}>‹</button>
@@ -54,7 +60,7 @@ function Lightbox({ images, index, onIndex, onClose }: { images: SkyImage[]; ind
             {many && <span className="faint">{index + 1} of {images.length}</span>}
           </div>
           <p className="obj-lightbox-kind">
-            <KindBadge kind={img.kind} />
+            {img.video ? <span className="obj-kind">Video</span> : <KindBadge kind={img.kind} />}
             {img.kindNote && <span>{img.kindNote}</span>}
           </p>
           <dl className="obj-credit">
@@ -70,7 +76,6 @@ function Lightbox({ images, index, onIndex, onClose }: { images: SkyImage[]; ind
             </div>
           </dl>
         </figcaption>
-        <button type="button" className="btn btn--sm obj-lightbox-close" onClick={onClose} autoFocus>Close</button>
       </figure>
     </div>,
     document.body,
@@ -78,7 +83,12 @@ function Lightbox({ images, index, onIndex, onClose }: { images: SkyImage[]; ind
 }
 
 /** Image gallery with kind label (photograph / false colour / artist's impression), telescope, credit and licence for each image. */
-export function ImageGallery({ images, compact }: { images: SkyImage[]; compact?: boolean }) {
+export function ImageGallery({ images, compact, caption }: {
+  images: SkyImage[];
+  compact?: boolean;
+  /** Optional thumbnail caption. Full credits always appear in the lightbox. */
+  caption?: (image: SkyImage, index: number) => ReactNode;
+}) {
   const [open, setOpen] = useState<number | null>(null);
   const close = useCallback(() => setOpen(null), []);
   if (!images.length) return null;
@@ -87,19 +97,25 @@ export function ImageGallery({ images, compact }: { images: SkyImage[]; compact?
       <ul className="obj-gallery-grid">
         {images.map((img, i) => (
           <li key={img.file} className="obj-thumb">
-            <button type="button" className="obj-thumb-btn" onClick={() => setOpen(i)} aria-label={`${img.title} — ${IMAGE_KIND[img.kind]?.label ?? 'Image'}. Open larger.`}>
+            <button type="button" className="obj-thumb-btn" onClick={() => setOpen(i)} aria-label={`${img.title} — ${img.video ? 'Video' : IMAGE_KIND[img.kind]?.label ?? 'Image'}. Open larger.`}>
               <img src={imageUrl(img.file)} alt="" loading="lazy" width={img.width} height={img.height} />
-              <KindBadge kind={img.kind} />
+              {img.video ? <span className="obj-kind">Video</span> : <KindBadge kind={img.kind} />}
             </button>
             <div className="obj-thumb-cap">
-              {!compact && <span className="obj-thumb-title">{img.title}</span>}
-              {!compact && img.kindNote && <span className="dim">{img.kindNote}</span>}
-              <span className="faint">
-                {img.telescope} · {img.credit} ·{' '}
-                {img.licenseUrl ? <a href={img.licenseUrl} target="_blank" rel="noreferrer noopener">{img.license}</a> : img.license}
-                {' · '}
-                <a href={img.sourceUrl} target="_blank" rel="noreferrer noopener">source</a>
-              </span>
+              {caption ? caption(img, i) : compact ? (
+                <span className="obj-thumb-label">{img.file.startsWith('roman/') ? 'Roman' : img.telescope}</span>
+              ) : (
+                <>
+                  <span className="obj-thumb-title">{img.title}</span>
+                  {img.kindNote && <span className="dim">{img.kindNote}</span>}
+                  <span className="faint">
+                    {img.telescope} · {img.credit} ·{' '}
+                    {img.licenseUrl ? <a href={img.licenseUrl} target="_blank" rel="noreferrer noopener">{img.license}</a> : img.license}
+                    {' · '}
+                    <a href={img.sourceUrl} target="_blank" rel="noreferrer noopener">source</a>
+                  </span>
+                </>
+              )}
             </div>
           </li>
         ))}

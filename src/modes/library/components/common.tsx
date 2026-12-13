@@ -12,6 +12,7 @@ const NAV: [string, string, boolean?][] = [
   [routes.stars(), 'Stars'],
   [routes.objects(), 'Deep sky'],
   [routes.planets(), 'Planets'],
+  [routes.roman(), 'Roman'],
 ];
 
 export function LibraryNav() {

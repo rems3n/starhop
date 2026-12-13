@@ -7,6 +7,7 @@ import type { Catalog } from '@/data/catalog';
 import { routes } from '@/lib/routes';
 import { formatTime } from '@/lib/time';
 import { equipment, position, routesTo, usableHop } from './plan';
+import { ImageGallery } from '@/components/object/ImageGallery';
 import { RecordView } from './notebook';
 
 type Props = {
@@ -20,6 +21,7 @@ type Props = {
 };
 export function Target({ target: t, catalog, date, atlas, field, toggle, locate }: Props) {
   const { observer: obs, bortle, locationChosen } = useSettings();
+  const images = catalog.imagesFor(t.ref);
   const [hint, setHint] = useState(false);
   const { dir, alt, mag } = position(t, date, obs);
   const limit = BORTLE[bortle - 1].limitingMag;
@@ -102,6 +104,18 @@ export function Target({ target: t, catalog, date, atlas, field, toggle, locate 
                   : 'Hold your fist at arm’s length. Each fist is about 10°. Start at the horizon and count upward.'}
             </p>
           )}
+        </div>
+      )}
+      {!!images.length && (
+        <section className="target-extra target-pictures" aria-label="Pictures">
+          <ImageGallery images={images} compact />
+          {images.some(img => img.file.startsWith('roman/')) && (
+            <Link className="sky-link" to={routes.roman()}>All Roman first images</Link>
+          )}
+        </section>
+      )}
+      {showAlt && choices.some(h => h !== guide) && (
+        <div className="target-extra">
           {choices
             .filter((h) => h !== guide)
             .map((h) => (
