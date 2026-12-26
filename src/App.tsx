@@ -12,6 +12,7 @@ import { AccountMenu } from '@/components/account/AccountMenu';
 import { Tour } from '@/components/tour/Tour';
 
 const HomePage = lazy(() => import('@/modes/home/HomePage'));
+const CameraPage = lazy(() => import('@/modes/camera/CameraPage'));
 const ExplorePage = lazy(() => import('@/modes/explore/ExplorePage'));
 const TonightRoutes = lazy(() => import('@/modes/tonight/TonightRoutes'));
 const LearnRoutes = lazy(() => import('@/modes/learn/LearnRoutes'));
@@ -62,6 +63,7 @@ export default function App() {
   }, [redMode]);
   const fullBleed = pathname.startsWith('/sky');
   const needsLocation = LOCATION_PAGES.some((x) => pathname === x || pathname.startsWith(`${x}/`));
+  if (pathname === routes.camera()) return <Suspense fallback={<Loading />}><CameraPage /></Suspense>;
   if (pathname === '/')
     return (
       <Suspense fallback={<Loading />}>

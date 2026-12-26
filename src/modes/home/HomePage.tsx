@@ -256,6 +256,7 @@ export default function HomePage() {
             <nav className="mobileLinks">
               <h2 id="sheet-title">Starhop</h2>
               <Link to={routes.sky()}>Sky map</Link>
+              <Link to={routes.camera()}>Sky camera</Link>
               {links}
               {signedIn ? <Link to={routes.profile()}>Profile</Link> : login}
               {canJoin && (

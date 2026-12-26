@@ -19,6 +19,7 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
 
 export const routes = {
   // Sky
+  camera: () => '/camera',
   sky: (target?: TargetRef, time?: Date) => `/sky${qs({ target, t: time && !isNaN(time.getTime()) ? time.toISOString() : undefined })}`,
   // Tonight
   tonight: () => '/tonight',

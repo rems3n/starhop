@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapAlternative } from '@/observing/MapAlternative';
 import { Target } from '@/observing/Target';
-import { useSearchParams } from 'react-router-dom';
+import { routes } from '@/lib/routes';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { altAzOf, currentNightDate, getBody, visibilityOn } from '@/astro';
 import { imageUrl } from '@/components/object/ImageGallery';
 import { ObjectInfo } from '@/components/object';
@@ -63,6 +64,7 @@ function SaveDefault() {
 }
 
 export default function ExplorePage() {
+  const navigate = useNavigate();
   const catalog = useCatalog();
   const observer = useSettings((s) => s.observer);
   const bortle = useSettings((s) => s.bortle);
@@ -486,7 +488,7 @@ export default function ExplorePage() {
 
       <div className="ex-bottom">
         <div className="ex-mode">
-          <Segmented<SkyMode> label="Sky map mode" value={mode} onChange={(m) => setMode(m)} options={[{ value: 'live', label: preview?'Local sky':'Live sky' }, { value: 'atlas', label: 'Atlas' }]} />
+          <Segmented<SkyMode | 'camera'> label="Sky map mode" value={mode} onChange={(m) => m === 'camera' ? navigate(routes.camera()) : setMode(m)} options={[{ value: 'live', label: preview?'Local sky':'Live sky' }, { value: 'atlas', label: 'Atlas' }, { value: 'camera', label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Camera</span> }]} />
         </div>
         <p className="ex-readout" aria-live="off">
           {readout}
